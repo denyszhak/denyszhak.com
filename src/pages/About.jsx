@@ -10,7 +10,7 @@ const tldr = [
   ['Languages.', 'Extensive experience in the Python ecosystem, 3+ years of production Go, and a recent focus on Rust.'],
   ['Open source.', 'Contributions to developer tools and AI infra – ty, Ruff and others.'],
   ['Research.', <>
-    <ExternalLink href="https://zenodo.org/records/24428085">Read-Write Quorum Load under Known Crashes</ExternalLink> (preprint, 2026): how evenly quorums can spread load when clients know which servers have crashed.
+    <ExternalLink href="/papers/quorum-load-known-crashes.pdf">Read-Write Quorum Load under Known Crashes</ExternalLink> (preprint, 2026, <ExternalLink href="https://doi.org/10.5281/zenodo.24428085">doi</ExternalLink>): how evenly quorums can spread load when clients know which servers have crashed.
   </>],
   ['Background.', 'I studied Air Navigation at the National Aviation University in Kyiv.'],
 ];
