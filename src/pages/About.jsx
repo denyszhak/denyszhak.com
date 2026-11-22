@@ -1,16 +1,19 @@
 import { Link } from 'react-router-dom';
 import { posts } from '../posts';
 
+const ExternalLink = ({ href, children }) => (
+  <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>
+);
+
 const tldr = [
   ['Experience.', '9 years building data-intensive systems, the last five for ML.'],
   ['Languages.', 'Extensive experience in the Python ecosystem, 3+ years of production Go, and a recent focus on Rust.'],
   ['Open source.', 'Contributions to developer tools and AI infra – ty, Ruff and others.'],
+  ['Research.', <>
+    <ExternalLink href="https://zenodo.org/records/24428085">Read-Write Quorum Load under Known Crashes</ExternalLink> (preprint, 2026): how evenly quorums can spread load when clients know which servers have crashed.
+  </>],
   ['Background.', 'I studied Air Navigation at the National Aviation University in Kyiv.'],
 ];
-
-const ExternalLink = ({ href, children }) => (
-  <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>
-);
 
 const About = () => {
   return (
