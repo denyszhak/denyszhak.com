@@ -17,9 +17,21 @@
 
   /* Mono for everything except long-form prose inside articles. */
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace;
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-serif: 'Newsreader', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
 
   --container-width: 48rem;
+
+  /* Post page: contents | text | notes */
+  --post-rail: 13rem;
+  --post-main: 40rem;
+  --post-notes: 13rem;
+  --post-gap: 3rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
 
 * {
@@ -243,25 +255,6 @@ button {
   margin-top: 0.6rem;
 }
 
-.writing-filter button {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--accent-color);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  cursor: pointer;
-}
-
-.writing-filter button:hover {
-  color: var(--link-hover);
-}
-
-.writing-filter button[aria-pressed='true'] {
-  color: var(--text-heading);
-  text-decoration: none;
-}
-
 /* Open source */
 .work-item {
   margin-bottom: 2rem;
@@ -288,26 +281,132 @@ button {
   margin-top: 1rem;
 }
 
-/* Articles: mono chrome (title, headings, meta, code), sans prose */
+/*
+ * Posts: serif text in one column, mono for the small details around it
+ * (meta, contents, notes, code). On wide screens the contents sit on the left
+ * and the notes in the right margin; below that the notes move to the end.
+ * The header keeps the site's narrow width; the post grid breaks out of the
+ * page column underneath it, centred on the same axis.
+ */
+.post {
+  max-width: var(--post-main);
+  margin: 0 auto;
+}
+
 .back-link {
   display: inline-block;
-  margin-bottom: 1.5rem;
-}
-
-.article-content {
-  /* One column for prose, code, images and tables, so they share a right edge. */
-  max-width: 43rem;
-  font-size: 15px;
-}
-
-.article-header {
   margin-bottom: 2rem;
 }
 
+.post-toc {
+  display: none;
+}
+
+.post-toc ol,
+.post-toc-inline ol {
+  list-style: none;
+}
+
+.post-toc li,
+.post-toc-inline li {
+  margin-bottom: 0.6rem;
+}
+
+.post-toc .toc-sub,
+.post-toc-inline .toc-sub {
+  padding-left: 2ch;
+}
+
+.post-toc a,
+.post-toc-inline a {
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+
+.post-toc a:hover,
+.post-toc-inline a:hover,
+.post-toc a[aria-current] {
+  color: var(--text-heading);
+}
+
+/* The current section gets a black bar; the others have none. */
+.post-toc a {
+  display: block;
+  padding-left: 1.5ch;
+  border-left: 2px solid transparent;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.post-toc a[aria-current] {
+  border-left-color: var(--text-heading);
+}
+
+.post-toc code,
+.post-toc-inline code {
+  font: inherit;
+}
+
+.post-toc-inline {
+  margin-top: 1.5rem;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.post-toc-inline summary {
+  cursor: pointer;
+  color: var(--text-secondary);
+}
+
+.post-toc-inline[open] summary {
+  margin-bottom: 0.8rem;
+}
+
+.article-content {
+  font-family: var(--font-serif);
+  font-size: 19px;
+  line-height: 1.6;
+  color: var(--text-body);
+}
+
+.article-content h2,
+.article-content h3 {
+  scroll-margin-top: 1.5rem;
+}
+
+.article-header {
+  margin-bottom: 2.5rem;
+  scroll-margin-top: 2rem;
+}
+
 .article-title {
-  font-size: 1.4em;
-  line-height: 1.35;
-  margin: 0 0 0.6rem;
+  font-family: var(--font-serif);
+  font-size: 2.35rem;
+  font-weight: 400;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  margin: 0 0 0.9rem;
+}
+
+.article-subtitle {
+  color: var(--text-tagline);
+  font-style: italic;
+  font-size: 1.1em;
+  line-height: 1.4;
+}
+
+.article-byline {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.article-byline .post-tags {
+  margin-top: 0;
 }
 
 .article-meta {
@@ -316,67 +415,265 @@ button {
   align-items: center;
   gap: 0.5rem;
   color: var(--text-secondary);
-  font-size: 0.9rem;
 }
 
 .article-content h2 {
-  font-size: 1.1em;
-  margin: 2.6rem 0 0.9rem;
+  font-size: 1.32em;
+  font-weight: 400;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  margin: 2.8rem 0 0.8rem;
 }
 
 .article-content h3 {
-  color: var(--text-primary);
-  margin: 2.2rem 0 0.7rem;
+  font-size: 1.08em;
+  font-weight: 500;
+  margin: 2.2rem 0 0.6rem;
 }
 
 .article-content p,
-.article-content li,
-.article-content blockquote {
-  font-family: var(--font-sans);
-  font-size: 16px;
-  line-height: 1.65;
+.article-content li {
+  overflow-wrap: anywhere;
+}
+
+.article-content p {
+  /* Full column width, so margin notes line up with the column edge. */
+  max-width: none;
 }
 
 .article-content p,
 .article-content ul,
 .article-content ol,
 .article-content blockquote {
-  margin-bottom: 1.2em;
+  margin-bottom: 1.1em;
 }
 
 .article-content ul,
 .article-content ol {
-  padding-left: 1.5rem;
+  padding-left: 1.4em;
 }
 
 .article-content li {
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.4em;
 }
 
 .article-content blockquote {
-  border-left: 4px solid var(--accent-color);
+  border-left: 2px solid var(--border-color);
   padding-left: 1rem;
-  color: var(--text-secondary);
+  color: var(--text-tagline);
+  font-style: italic;
 }
 
 .article-content pre {
   background-color: var(--code-bg);
   border: 1px solid var(--border-color);
-  padding: 1rem;
+  padding: 1rem 1.1rem;
   overflow-x: auto;
-  margin-bottom: 1.5rem;
+  margin: 1.4rem 0 1.6rem;
+  font-size: 13.5px;
+  line-height: 1.55;
 }
 
 .article-content code {
   font-family: var(--font-mono);
-  font-size: 0.95em;
 }
 
-.article-content p code,
-.article-content li code {
+.article-content :not(pre) > code {
   background-color: var(--inline-code-bg);
   color: var(--text-primary);
-  padding: 0.1em 0.35em;
+  font-size: 0.78em;
+  padding: 0.12em 0.35em;
+  border-radius: 2px;
+}
+
+.article-content h2 code,
+.article-content h3 code {
+  background: none;
+  padding: 0;
+  font-size: 0.85em;
+}
+
+.article-content table {
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.article-content th {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: normal;
+  color: var(--text-secondary);
+  border-bottom: 1px solid var(--text-heading);
+}
+
+.article-content td {
+  border-bottom: 1px solid var(--border-color);
+}
+
+.article-figure {
+  margin: 2.2rem 0;
+}
+
+.article-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+}
+
+/* Note references and margin notes */
+.note-ref {
+  font-family: var(--font-mono);
+  font-size: 0.6em;
+  line-height: 0;
+  margin-left: 0.1em;
+}
+
+.note-ref a {
+  color: var(--text-secondary);
+  padding: 0 0.1em;
+}
+
+.sidenote {
+  display: none;
+}
+
+/* Notes at the end */
+.endnotes {
+  margin-top: 3.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border-color);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.endnotes ol {
+  list-style: none;
+  padding: 0;
+}
+
+.endnotes ol > li {
+  display: grid;
+  grid-template-columns: 6ch minmax(0, 1fr);
+  gap: 0 1ch;
+  margin-bottom: 0.6rem;
+  scroll-margin-top: 2rem;
+}
+
+.endnotes ol > li:target {
+  background: var(--code-bg);
+  outline: 0.4rem solid var(--code-bg);
+}
+
+.endnote-number {
+  white-space: pre;
+}
+
+.endnote-back {
+  text-decoration: none;
+}
+
+.article-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 3rem;
+  padding: 1.5rem 0;
+  border-top: 1px solid var(--border-color);
+}
+
+/* Text and notes side by side */
+@media (min-width: 60rem) {
+  .post {
+    --post-width: calc(var(--post-main) + var(--post-gap) + var(--post-notes));
+    max-width: none;
+    width: var(--post-width);
+    margin-left: calc((100% - var(--post-width)) / 2);
+    display: grid;
+    grid-template-columns: var(--post-main) var(--post-notes);
+    column-gap: var(--post-gap);
+  }
+
+  .post-rail {
+    grid-column: 1 / -1;
+  }
+
+  .article-content {
+    grid-column: 1;
+  }
+
+  .sidenote {
+    display: block;
+    float: right;
+    clear: right;
+    width: var(--post-notes);
+    margin: 0.45rem calc(-1 * (var(--post-notes) + var(--post-gap))) 1rem 0;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-style: normal;
+    font-weight: normal;
+    line-height: 1.55;
+    letter-spacing: normal;
+    color: var(--text-tagline);
+    overflow-wrap: break-word;
+  }
+
+  .note-ref:hover + .sidenote,
+  .note-ref:target + .sidenote {
+    color: var(--text-heading);
+  }
+}
+
+/*
+ * Contents | text | notes, at most 80rem wide. The side columns are equal so
+ * the text is exactly centred under the header, and the space between the
+ * contents and the text grows with the window up to that cap.
+ */
+@media (min-width: 76.5rem) {
+  .post {
+    --post-width: min(100vw - 4.5rem, 80rem);
+    grid-template-columns:
+      minmax(calc(var(--post-rail) + var(--post-gap)), 1fr)
+      var(--post-main)
+      minmax(calc(var(--post-notes) + var(--post-gap)), 1fr);
+    column-gap: 0;
+
+    /* Width of each side column, and how far a wide figure may grow into it
+       on both sides while keeping 3rem clear of the contents. */
+    --post-side: calc((var(--post-width) - var(--post-main)) / 2);
+    --post-bleed: clamp(0rem, var(--post-side) - var(--post-rail) - 3rem, 9rem);
+  }
+
+  .article-figure-wide {
+    /* Start below any margin note so the two never overlap. */
+    clear: right;
+    margin: 2.8rem calc(-1 * var(--post-bleed));
+  }
+
+  .post-rail {
+    grid-column: 1;
+    padding-right: var(--post-gap);
+  }
+
+  .article-content {
+    grid-column: 2;
+  }
+
+  .post-toc {
+    display: block;
+    max-width: var(--post-rail);
+    position: sticky;
+    top: 2rem;
+    max-height: calc(100vh - 4rem);
+    overflow-y: auto;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  .post-toc-inline {
+    display: none;
+  }
 }
 
 .article-demo {
@@ -469,80 +766,6 @@ button {
   stroke: var(--accent-color);
 }
 
-/* Subscribe form */
-.subscribe-container {
-  margin: 3rem 0 1rem;
-  padding-left: 1rem;
-  border-left: 2px solid var(--border-color);
-  display: flex;
-  flex-direction: column;
-  gap: 0.8rem;
-  max-width: 450px;
-}
-
-.subscribe-label,
-.subscribe-success {
-  color: var(--text-secondary);
-  font-size: 0.85rem;
-}
-
-.subscribe-success {
-  margin: 0;
-}
-
-.subscribe-form {
-  display: flex;
-  gap: 0.4rem;
-}
-
-.subscribe-input,
-.subscribe-button {
-  border: 1px solid var(--border-color);
-  background: transparent;
-  color: var(--text-primary);
-  padding: 0.5rem 0.75rem;
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
-}
-
-.subscribe-input {
-  flex: 1;
-  outline: none;
-  transition: border-color 0.2s ease;
-}
-
-.subscribe-input:focus {
-  border-color: var(--accent-color);
-}
-
-.subscribe-input.error {
-  border-color: var(--error-color);
-  background: color-mix(in srgb, var(--error-color) 5%, transparent);
-}
-
-.subscribe-button {
-  padding: 0.5rem 1rem;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.subscribe-button:hover:not(:disabled) {
-  border-color: var(--accent-color);
-  color: var(--accent-color);
-  background: color-mix(in srgb, var(--accent-color) 10%, transparent);
-}
-
-.subscribe-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.subscribe-error-text {
-  color: var(--error-color);
-  font-size: 0.8rem;
-  margin: 0;
-}
-
 @media (max-width: 600px) {
   .profile-photo {
     width: 72px;
@@ -555,10 +778,6 @@ button {
     padding-right: 1rem;
   }
 
-  .subscribe-form {
-    flex-direction: column;
-  }
-
   .talk {
     flex-direction: column;
     gap: 0.8rem;
@@ -567,5 +786,13 @@ button {
   .talk-thumb {
     width: 100%;
     max-width: 320px;
+  }
+
+  .article-content {
+    font-size: 18px;
+  }
+
+  .article-title {
+    font-size: 1.95rem;
   }
 }

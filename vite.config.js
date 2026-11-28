@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
-import { routeMetadata } from './src/siteMetadata.js'
+import { routeMetadata, siteUrl } from './src/siteMetadata.js'
 
 const servePrerenderedRoutes = () => ({
   name: 'serve-prerendered-routes',
@@ -28,4 +28,16 @@ const servePrerenderedRoutes = () => ({
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), servePrerenderedRoutes()],
+  server: {
+    proxy: {
+      // `npm run dev` has no serverless functions, so read the real view and
+      // like counts from the live site. Only reads go through: views and likes
+      // sent from local development get a 404 and never reach the real stats.
+      '/api/stats': {
+        target: siteUrl,
+        changeOrigin: true,
+        bypass: (request) => (request.method === 'GET' ? undefined : false),
+      },
+    },
+  },
 })

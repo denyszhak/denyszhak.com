@@ -1,4 +1,17 @@
-import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+
+// Both stats calls answer with the post's current { views, likes }.
+const readCounts = (data) => (
+  Number.isFinite(data?.views) && Number.isFinite(data?.likes)
+    ? { views: data.views, likes: data.likes }
+    : null
+);
+
+const getStats = async (slug) => {
+  const res = await fetch(`/api/stats?slug=${encodeURIComponent(slug)}`);
+  if (!res.ok) throw new Error(`stats fetch failed: ${res.status}`);
+  return readCounts(await res.json());
+};
 
 const postStats = async (slug, action) => {
   const res = await fetch('/api/stats', {
@@ -7,6 +20,7 @@ const postStats = async (slug, action) => {
     body: JSON.stringify({ slug, action }),
   });
   if (!res.ok) throw new Error(`stats ${action} failed: ${res.status}`);
+  return readCounts(await res.json());
 };
 
 const readLikedFromStorage = (slug) => {
@@ -28,6 +42,8 @@ const updateLikedStorage = (slug, liked) => {
 
 export const usePostStats = (slug) => {
   const viewRegistered = useRef(false);
+  // null until the counts arrive, and stays null if the stats API is unavailable.
+  const [counts, setCounts] = useState(null);
   const subscribeToLikedState = useCallback((callback) => {
     const handleStorage = (event) => {
       if (event.key === `liked:${slug}`) callback();
@@ -46,38 +62,53 @@ export const usePostStats = (slug) => {
 
   useEffect(() => {
     if (!slug) return;
-    
+
+    let cancelled = false;
     const viewedKey = `viewed:${slug}`;
-    if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem(viewedKey) === 'true') {
-      return;
+    const viewedThisSession = typeof sessionStorage !== 'undefined' && sessionStorage.getItem(viewedKey) === 'true';
+
+    // One request either way: the first visit in a session counts the view and
+    // gets the counts back; later visits only read them. The dev server only
+    // reads (see vite.config.js), so local visits are never counted.
+    let request;
+    if (import.meta.env.DEV || viewedThisSession || viewRegistered.current) {
+      request = getStats(slug);
+    } else {
+      viewRegistered.current = true;
+      request = postStats(slug, 'view').then((result) => {
+        if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(viewedKey, 'true');
+        return result;
+      });
     }
 
-    if (viewRegistered.current) return;
-    viewRegistered.current = true;
-
-    postStats(slug, 'view')
-      .then(() => {
-        if (typeof sessionStorage !== 'undefined') {
-          sessionStorage.setItem(viewedKey, 'true');
-        }
+    request
+      .then((result) => {
+        if (!cancelled && result) setCounts(result);
       })
       .catch((err) => {
-        console.error('Failed to register view:', err);
+        console.error('Failed to load post stats:', err);
       });
+
+    return () => {
+      cancelled = true;
+    };
   }, [slug]);
 
   const like = async () => {
     if (!slug || hasLiked) return;
 
     updateLikedStorage(slug, true);
+    setCounts((current) => current && { ...current, likes: current.likes + 1 });
 
     try {
-      await postStats(slug, 'like');
+      const result = await postStats(slug, 'like');
+      if (result) setCounts(result);
     } catch (err) {
       console.error('Failed to register like:', err);
       updateLikedStorage(slug, false);
+      setCounts((current) => current && { ...current, likes: Math.max(0, current.likes - 1) });
     }
   };
 
-  return { hasLiked, like };
+  return { hasLiked, like, counts };
 };

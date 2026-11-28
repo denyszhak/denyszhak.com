@@ -16,15 +16,14 @@ export default async function handler(req, res) {
   const url = process.env.UPSTASH_REDIS_REST_URL;
   const token = process.env.UPSTASH_REDIS_REST_TOKEN;
 
-  // Fallback helper for local development if keys are not set yet
-  const hasDb = !!(url && token);
+  // Without Upstash credentials there are no real numbers to give, so say so
+  // instead of answering with made-up counts the page would display.
+  if (!url || !token) {
+    console.warn('Upstash Redis environment variables are missing.');
+    return res.status(503).json({ error: 'Stats storage is not configured' });
+  }
 
   const fetchRedis = async (commands) => {
-    if (!hasDb) {
-      console.warn("Upstash Redis environment variables are missing. Using mock response.");
-      return null;
-    }
-    
     // Commands can be a single command array [cmd, key] or a pipeline array of arrays [[cmd, key], ...]
     const isPipeline = Array.isArray(commands[0]);
     const endpoint = isPipeline ? `${url}/pipeline` : `${url}`;
@@ -52,14 +51,6 @@ export default async function handler(req, res) {
       // Handle bulk fetch for multiple slugs (e.g. for post list page)
       if (slugs) {
         const slugList = slugs.split(',');
-        if (!hasDb) {
-          // Mock response for local dev
-          const mockData = {};
-          slugList.forEach(s => {
-            mockData[s] = { views: 2410, likes: 189 };
-          });
-          return res.status(200).json(mockData);
-        }
 
         // Pipeline queries to get views and likes for all requested slugs
         const pipeline = [];
@@ -89,10 +80,6 @@ export default async function handler(req, res) {
         return res.status(400).json({ error: 'Missing slug or slugs parameter' });
       }
 
-      if (!hasDb) {
-        return res.status(200).json({ views: 2410, likes: 189 });
-      }
-
       const pipeline = [
         ['GET', `post:${slug}:views`],
         ['GET', `post:${slug}:likes`],
@@ -114,14 +101,6 @@ export default async function handler(req, res) {
 
       if (action !== 'view' && action !== 'like') {
         return res.status(400).json({ error: 'Invalid action. Must be "view" or "like"' });
-      }
-
-      if (!hasDb) {
-        // Mock success response for local dev
-        return res.status(200).json({ 
-          views: action === 'view' ? 2411 : 2410, 
-          likes: action === 'like' ? 190 : 189 
-        });
       }
 
       const key = `post:${slug}:${action === 'view' ? 'views' : 'likes'}`;
