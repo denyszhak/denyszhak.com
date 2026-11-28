@@ -1,17 +1,19 @@
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
-  --bg-color: #000;
-  --text-heading: #fff;
-  --text-primary: #e6e6e6; /* strong, h3, inline code */
-  --text-body: #c8c8c8;
-  --text-tagline: #9a9a9a;
-  --text-secondary: #7a7a7a; /* dates, separators, meta */
-  --accent-color: #8cb4ff; /* links */
-  --link-hover: #fff;
-  --border-color: #333;
-  --code-bg: #0b0b0b;
-  --inline-code-bg: #171717;
+  --bg-color: #fff;
+  --text-heading: #000;
+  --text-primary: #111; /* strong, h3, inline code */
+  --text-body: #222;
+  --text-tagline: #555;
+  --text-secondary: #707070; /* dates, separators, meta */
+  --accent-color: #0645ad; /* links */
+  --link-hover: #000;
+  --border-color: #ddd;
+  --tag-border: #c4c4c4;
+  --code-bg: #f6f6f6;
+  --inline-code-bg: #efefef;
+  --error-color: #ab3030;
 
   /* Mono for everything except long-form prose inside articles. */
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace;
@@ -228,7 +230,7 @@ button {
 }
 
 .post-tag {
-  border: 1px solid #3a3a3a;
+  border: 1px solid var(--tag-border);
   padding: 0 0.45em;
   font-family: var(--font-mono);
   font-size: 0.85em;
@@ -418,16 +420,16 @@ button {
 }
 
 .token.string {
-  color: #81c995;
+  color: #137333;
 }
 
 .token.function {
-  color: #ffc107;
+  color: #b5460f;
 }
 
 .token.number,
 .token.boolean {
-  color: #f28b82;
+  color: #c5221f;
 }
 
 /* Likes */
@@ -514,8 +516,8 @@ button {
 }
 
 .subscribe-input.error {
-  border-color: #d16b6b;
-  background: color-mix(in srgb, #d16b6b 8%, transparent);
+  border-color: var(--error-color);
+  background: color-mix(in srgb, var(--error-color) 5%, transparent);
 }
 
 .subscribe-button {
@@ -536,7 +538,7 @@ button {
 }
 
 .subscribe-error-text {
-  color: #d16b6b;
+  color: var(--error-color);
   font-size: 0.8rem;
   margin: 0;
 }
