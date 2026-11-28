@@ -8,6 +8,7 @@ const CheckpointInTheMiddleOfAnInsert = () => (
     slug="a-checkpoint-in-the-middle-of-an-insert"
     readTime="6 min read"
     subtitle="How a checkpoint invalidated an unfinished INSERT’s cursor in Turso."
+    toc
   >
     <p>
       I recently fixed an issue<Note><a href="https://github.com/tursodatabase/turso/issues/8025" target="_blank" rel="noopener noreferrer">tursodatabase/turso#8025</a> on GitHub.</Note> in Turso, an in-process, SQLite-compatible database written in Rust. An INSERT could panic after a checkpoint ran on the same connection.

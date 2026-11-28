@@ -10,7 +10,7 @@ const UnusedVariable = () => {
   }, []);
 
   return (
-    <PostLayout slug="how-a-python-type-checker-decides-a-variable-is-unused" readTime="6 min read">
+    <PostLayout slug="how-a-python-type-checker-decides-a-variable-is-unused" readTime="6 min read" toc>
       <p><code>x = 1</code> is unused only if no read of <code>x</code> resolves to that assignment. In Python, that read may sit inside a nested function or comprehension. A later assignment can also determine which <code>x</code> the read refers to.</p>
 
       <p>I ran into these cases while adding unused-variable dimming<Note><a href="https://github.com/astral-sh/ruff/pull/23305" target="_blank" rel="noopener noreferrer">astral-sh/ruff#23305</a> on GitHub.</Note> to ty<Note><a href="https://github.com/astral-sh/ty" target="_blank" rel="noopener noreferrer">astral-sh/ty</a> on GitHub.</Note>, Astral's Python type checker written in Rust.</p>
