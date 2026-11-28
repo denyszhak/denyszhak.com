@@ -121,23 +121,20 @@ const TocList = ({ headings, active }) => (
   </ol>
 );
 
-const formatCount = (count) => count.toLocaleString('en-US');
-
-const LikeButton = ({ hasLiked, like, likes }) => (
+const LikeButton = ({ hasLiked, like }) => (
   <button
     onClick={like}
     className={`like-button ${hasLiked ? 'liked' : ''}`}
     disabled={hasLiked}
-    aria-label={likes > 0 ? `Like this post (${formatCount(likes)} likes)` : 'Like this post'}
+    aria-label="Like this post"
   >
     <FiHeart className="heart-icon" />
-    {likes > 0 && <span>{formatCount(likes)}</span>}
   </button>
 );
 
 const PostLayout = ({ slug, readTime, subtitle, toc = false, children }) => {
   const post = posts.find((entry) => entry.slug === slug);
-  const { hasLiked, like, counts } = usePostStats(slug);
+  const { hasLiked, like } = usePostStats(slug);
 
   const found = { notes: [], headings: [] };
   const body = annotate(children, found);
@@ -167,14 +164,8 @@ const PostLayout = ({ slug, readTime, subtitle, toc = false, children }) => {
               <time dateTime={post.date}>{formatDate(post.date)}</time>
               <span aria-hidden="true">·</span>
               <span>{readTime}</span>
-              {counts && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span>{formatCount(counts.views)} {counts.views === 1 ? 'view' : 'views'}</span>
-                </>
-              )}
               <span aria-hidden="true">·</span>
-              <LikeButton hasLiked={hasLiked} like={like} likes={counts?.likes} />
+              <LikeButton hasLiked={hasLiked} like={like} />
             </div>
           </div>
           {toc && (
@@ -205,7 +196,7 @@ const PostLayout = ({ slug, readTime, subtitle, toc = false, children }) => {
         )}
 
         <footer className="article-footer">
-          <LikeButton hasLiked={hasLiked} like={like} likes={counts?.likes} />
+          <LikeButton hasLiked={hasLiked} like={like} />
         </footer>
       </article>
     </div>
