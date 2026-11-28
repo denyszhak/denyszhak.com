@@ -27,6 +27,13 @@ const About = () => {
         I enjoy building predictable and reliable systems in the first place. Over the past year, I've also been contributing to open source, which you can check out on <Link to="/open-source">this page</Link>. I write here about whatever piques my engineering curiosity, problems I've run into, and what I learned solving them.
       </p>
 
+      <h2>tl;dr</h2>
+      <ul className="labeled-list">
+        {tldr.map(([label, text]) => (
+          <li key={label}><strong>{label}</strong> {text}</li>
+        ))}
+      </ul>
+
       <h2>Recent writing</h2>
       <table className="post-table">
         <tbody>
@@ -40,35 +47,17 @@ const About = () => {
       </table>
       <p className="more-link"><Link to="/writing">all writing &rarr;</Link></p>
 
-      <h2>tl;dr</h2>
-      <ul className="labeled-list">
-        {tldr.map(([label, text]) => (
-          <li key={label}><strong>{label}</strong> {text}</li>
-        ))}
-      </ul>
-
       <h2>Contact</h2>
       <p>I'm always happy to hear from people working on distributed systems, ML infra, dev tools, or inference.</p>
-      <table className="contact-table">
-        <tbody>
-          <tr>
-            <td className="contact-key">email</td>
-            <td><a href="mailto:denyszhak@gmail.com">denyszhak@gmail.com</a></td>
-          </tr>
-          <tr>
-            <td className="contact-key">github</td>
-            <td><ExternalLink href="https://github.com/denyszhak">github.com/denyszhak</ExternalLink></td>
-          </tr>
-          <tr>
-            <td className="contact-key">linkedin</td>
-            <td><ExternalLink href="https://www.linkedin.com/in/denyszhak/">linkedin.com/in/denyszhak</ExternalLink></td>
-          </tr>
-          <tr>
-            <td className="contact-key">x</td>
-            <td><ExternalLink href="https://x.com/denyszhak_">@denyszhak_</ExternalLink></td>
-          </tr>
-        </tbody>
-      </table>
+      <p>
+        <a href="mailto:denyszhak@gmail.com">email</a>
+        <span className="nav-separator"> · </span>
+        <ExternalLink href="https://github.com/denyszhak">github</ExternalLink>
+        <span className="nav-separator"> · </span>
+        <ExternalLink href="https://www.linkedin.com/in/denyszhak/">linkedin</ExternalLink>
+        <span className="nav-separator"> · </span>
+        <ExternalLink href="https://x.com/denyszhak_">x</ExternalLink>
+      </p>
     </div>
   );
 };

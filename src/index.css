@@ -161,20 +161,13 @@ button {
   color: var(--text-secondary);
 }
 
-.contact-table,
 .post-table {
   border-collapse: collapse;
 }
 
-.contact-table td,
 .post-table td {
   padding: 0.1rem 1.5rem 0.1rem 0;
   vertical-align: top;
-}
-
-.contact-key {
-  color: var(--text-secondary);
-  text-align: right;
 }
 
 /* Post lists */
@@ -766,6 +759,20 @@ button {
   stroke: var(--accent-color);
 }
 
+/* Phones: swap the | separators for spacing so the nav fits on one line. */
+@media (max-width: 30rem) {
+  .site-header nav {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 1.3ch;
+    font-size: 13px;
+  }
+
+  .site-header .nav-separator {
+    display: none;
+  }
+}
+
 @media (max-width: 600px) {
   .profile-photo {
     width: 72px;
@@ -773,7 +780,6 @@ button {
     margin-left: 1rem;
   }
 
-  .contact-table td,
   .post-table td {
     padding-right: 1rem;
   }

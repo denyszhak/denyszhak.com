@@ -2,7 +2,7 @@
 // talk was given, newest first. Add `videoUrl` once a recording is published.
 export const talks = [
   {
-    date: '2026-11-02',
+    date: '2026-11-07',
     title: 'What AWS Lambda Was Hiding: Runtime Assumptions Exposed by a Migration',
     events: [
       {

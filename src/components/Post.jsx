@@ -4,14 +4,6 @@ import { FiHeart } from 'react-icons/fi';
 import { posts } from '../posts';
 import { usePostStats } from '../hooks/usePostStats';
 
-const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-// Formatted by hand so the prerendered HTML and the browser always agree.
-const formatDate = (isoDate) => {
-  const [year, month, day] = isoDate.split('-').map(Number);
-  return `${day} ${months[month - 1]} ${year}`;
-};
-
 const slugify = (text) => text
   .toLowerCase()
   .replace(/[^a-z0-9]+/g, '-')
@@ -161,7 +153,7 @@ const PostLayout = ({ slug, readTime, subtitle, toc = false, children }) => {
               {post.tags.map((tag) => <span key={tag} className="post-tag">{tag}</span>)}
             </div>
             <div className="article-meta">
-              <time dateTime={post.date}>{formatDate(post.date)}</time>
+              <time dateTime={post.date}>{post.date}</time>
               <span aria-hidden="true">·</span>
               <span>{readTime}</span>
               <span aria-hidden="true">·</span>
