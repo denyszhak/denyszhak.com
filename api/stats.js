@@ -1,3 +1,11 @@
+import { posts } from '../src/posts.js';
+
+// Slugs come from whoever calls this endpoint and become part of Redis keys,
+// so only the site's own posts are accepted. Anything else would let a caller
+// create unlimited keys or counts for posts that don't exist.
+const knownSlugs = new Set(posts.map((post) => post.slug));
+const isKnownSlug = (slug) => typeof slug === 'string' && knownSlugs.has(slug);
+
 export default async function handler(req, res) {
   // CORS headers
   res.setHeader('Access-Control-Allow-Credentials', true);
@@ -50,7 +58,10 @@ export default async function handler(req, res) {
 
       // Handle bulk fetch for multiple slugs (e.g. for post list page)
       if (slugs) {
-        const slugList = slugs.split(',');
+        const slugList = String(slugs).split(',');
+        if (!slugList.every(isKnownSlug)) {
+          return res.status(400).json({ error: 'Unknown slug' });
+        }
 
         // Pipeline queries to get views and likes for all requested slugs
         const pipeline = [];
@@ -80,6 +91,10 @@ export default async function handler(req, res) {
         return res.status(400).json({ error: 'Missing slug or slugs parameter' });
       }
 
+      if (!isKnownSlug(slug)) {
+        return res.status(400).json({ error: 'Unknown slug' });
+      }
+
       const pipeline = [
         ['GET', `post:${slug}:views`],
         ['GET', `post:${slug}:likes`],
@@ -101,6 +116,10 @@ export default async function handler(req, res) {
 
       if (action !== 'view' && action !== 'like') {
         return res.status(400).json({ error: 'Invalid action. Must be "view" or "like"' });
+      }
+
+      if (!isKnownSlug(slug)) {
+        return res.status(400).json({ error: 'Unknown slug' });
       }
 
       const key = `post:${slug}:${action === 'view' ? 'views' : 'likes'}`;
