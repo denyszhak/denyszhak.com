@@ -515,6 +515,25 @@ button {
   border-radius: 4px;
 }
 
+/*
+ * A small figure that sits in the right margin beside the paragraph after it
+ * when the margin is wide enough, and in the text column otherwise. Put it
+ * before that paragraph in the post.
+ */
+.margin-figure {
+  margin: 1.6rem 0;
+}
+
+.margin-figure img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+}
+
 /* Note references and margin notes */
 .note-ref {
   font-family: var(--font-mono);
@@ -644,6 +663,19 @@ button {
     margin: 2.8rem calc(-1 * var(--post-bleed));
   }
 
+  /* Starts at the notes' left edge and may use the whole side column. */
+  .margin-figure {
+    --figure-width: calc(var(--post-side) - var(--post-gap));
+    float: right;
+    clear: right;
+    width: var(--figure-width);
+    margin: 0.4rem calc(-1 * (var(--figure-width) + var(--post-gap))) 1rem 0;
+  }
+
+  .margin-figure img {
+    margin: 0;
+  }
+
   .post-rail {
     grid-column: 1;
     padding-right: var(--post-gap);
@@ -667,26 +699,6 @@ button {
   .post-toc-inline {
     display: none;
   }
-}
-
-.article-demo {
-  margin: 0 0 2.5rem;
-}
-
-.article-demo img {
-  display: block;
-  width: auto;
-  max-width: 100%;
-  height: auto;
-  margin: 0 auto;
-  border: 1px solid var(--border-color);
-}
-
-.article-demo figcaption {
-  margin-top: 0.6rem;
-  color: var(--text-secondary);
-  font-size: 0.8rem;
-  text-align: center;
 }
 
 /* Syntax highlighting (Prism) */

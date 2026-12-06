@@ -15,9 +15,9 @@ const UnusedVariable = () => {
 
       <p>I ran into these cases while adding unused-variable dimming<Note><a href="https://github.com/astral-sh/ruff/pull/23305" target="_blank" rel="noopener noreferrer">astral-sh/ruff#23305</a> on GitHub.</Note> to ty<Note><a href="https://github.com/astral-sh/ty" target="_blank" rel="noopener noreferrer">astral-sh/ty</a> on GitHub.</Note>, Astral's Python type checker written in Rust.</p>
 
-      <p>The way it works is that ty finds local bindings nobody reads, and its language server tells the editor to dim them. By binding I mean any place where a name gets a value, so not only assignments but also parameters and loop variables.</p>
+      <figure className="margin-figure"><img src="/unused-variable.png" alt="VS Code showing an unused welcome_message binding dimmed by ty" width="356" height="149" /></figure>
 
-      <figure className="article-demo"><img src="/unused-variable.png" alt="VS Code showing an unused welcome_message binding dimmed by ty" width="356" height="149" /></figure>
+      <p>The way it works is that ty finds local bindings nobody reads, and its language server tells the editor to dim them. By binding I mean any place where a name gets a value, so not only assignments but also parameters and loop variables.</p>
 
       <h2>How ty tells the editor what to dim</h2>
 
