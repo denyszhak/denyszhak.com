@@ -234,6 +234,12 @@ button {
   margin-top: 0.35rem;
 }
 
+.post-featured {
+  margin-top: 0.35rem;
+  font-size: 0.9em;
+  color: var(--text-secondary);
+}
+
 .post-tag {
   border: 1px solid var(--tag-border);
   padding: 0 0.45em;

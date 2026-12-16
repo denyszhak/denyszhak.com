@@ -19,6 +19,12 @@ const Writing = () => (
               <div className="post-tags">
                 {post.tags.map((tag) => <span key={tag} className="post-tag">{tag}</span>)}
               </div>
+              {post.featuredIn && (
+                <div className="post-featured">
+                  featured in{' '}
+                  <a href={post.featuredIn.url} target="_blank" rel="noopener noreferrer">{post.featuredIn.name}</a>
+                </div>
+              )}
             </td>
           </tr>
         ))}
