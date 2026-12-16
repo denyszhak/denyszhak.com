@@ -402,6 +402,13 @@ button {
   margin-top: 0;
 }
 
+.article-featured {
+  margin-top: 0.7rem;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
 .article-meta {
   display: flex;
   flex-wrap: wrap;

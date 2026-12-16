@@ -17,6 +17,7 @@ export const posts = [
     category: 'open source',
     tags: ['Python', 'LSP', 'ty'],
     tagline: 'ty tracks reads across Python scopes to decide which local bindings your editor should dim.',
+    featuredIn: { name: "PyCoder's Weekly #760", url: 'https://pycoders.com/issues/760' },
   },
   {
     date: '2026-07-07',

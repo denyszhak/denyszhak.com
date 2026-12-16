@@ -160,6 +160,12 @@ const PostLayout = ({ slug, readTime, subtitle, toc = false, children }) => {
               <LikeButton hasLiked={hasLiked} like={like} />
             </div>
           </div>
+          {post.featuredIn && (
+            <p className="article-featured">
+              featured in{' '}
+              <a href={post.featuredIn.url} target="_blank" rel="noopener noreferrer">{post.featuredIn.name}</a>
+            </p>
+          )}
           {toc && (
             <details className="post-toc-inline">
               <summary>Contents</summary>
