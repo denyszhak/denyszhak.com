@@ -37,7 +37,7 @@ const WhatLambdaWasHiding = () => (
 
     <h2 id="promise-1-blocking-only-hurt-the-caller">Promise 1: Blocking only hurt the caller</h2>
 
-    <p>On Lambda each concurrent delivery had its own execution environment.<Note>Throughout this post, Lambda means its default compute type. <a href="https://docs.aws.amazon.com/lambda/latest/dg/lambda-managed-instances-runtimes.html" target="_blank" rel="noopener noreferrer">Lambda Managed Instances</a> can run several invocations in one environment at once, so some of these promises don't hold there.</Note> In the service, the deliveries in a process share one event loop.</p>
+    <p>On Lambda each concurrent request had its own environment.<Note>Throughout this post, Lambda means its default compute type. <a href="https://docs.aws.amazon.com/lambda/latest/dg/lambda-managed-instances-runtimes.html" target="_blank" rel="noopener noreferrer">Lambda Managed Instances</a> can run several invocations in one environment at once, so some of these promises don't hold there.</Note> In the service, the requests in a process shared the event loop.</p>
 
     <p>We have four different types of consumers, and by the time we finished the rollout of the first, we were somewhat confident that the second wouldn't give us much trouble.</p>
 
@@ -49,11 +49,9 @@ const WhatLambdaWasHiding = () => (
 
     <p>The issue lay in a synchronous database client called from async handlers. Client calls usually took seconds to finish and blocked the event loop for their whole duration. The service couldn't answer the liveness probe until the write finished.</p>
 
-    <p>On Lambda, concurrent deliveries ran in separate environments, so a slow database write only blocked its own delivery. Once deliveries shared an event loop, they all had to wait.</p>
+    <p>We offloaded those database writes to a thread pool and stopped seeing the restarts. We did the same for CSV parsing and pandas resampling.</p>
 
-    <p>We offloaded those database writes to a thread pool and stopped seeing the restarts. The same applied to CSV parsing and pandas resampling.</p>
-
-    <p>To spot sync dependencies early on, check your database drivers and network-bound SDKs as well. For testing, run the service under load. Enabling asyncio debug mode also helps here. By default, it logs callbacks and task steps that take longer than 100 ms, giving you somewhere to start looking.</p>
+    <p>When testing a similar migration, check your sync database and other network-level clients. Try running the service under load. Enabling asyncio debug mode also helps here. By default, it logs callbacks and task steps that take longer than 100 ms, giving you somewhere to start looking.</p>
 
     <h2 id="promise-2-every-delivery-had-the-place-to-itself">Promise 2: Every delivery had the place to itself</h2>
 
@@ -67,11 +65,11 @@ const WhatLambdaWasHiding = () => (
 
     <p>However, isolation didn't transfer. The second consumer did much more work per delivery than the first. It had more bytes in flight with larger pandas dataframes and more database calls. Under normal traffic, the prefetch never filled. The DLQ replay filled it instantly, and the pod ran out of memory. Fixing Promise 1 made this easier to hit: with blocking calls off the event loop, each process could run more of this work at the same time.</p>
 
-    <p>To size prefetch, you need the peak additional memory one large delivery uses. Lambda's REPORT line includes Max Memory Used, but when invocations share an environment, it reports the maximum across all of them. So use a large delivery that ran first in a fresh environment (its REPORT line includes Init Duration), and subtract the function's memory right after init, which you can log at the end of the init code. Use this number, not the function's configured memory size, which is only a ceiling, and be sure to validate it in the service under load.</p>
+    <p>To size prefetch, you need the peak additional memory one large delivery uses. Lambda's REPORT line includes Max Memory Used, but when invocations share an environment, it reports the maximum across all of them. So use a large delivery that ran first in a fresh environment (its REPORT line includes Init Duration), and subtract the function's memory right after init, which you can log at the end of the init code.</p>
 
     <p>For the baseline, take the pod's memory in the service with all its processes running but idle.</p>
 
-    <pre><code>{"concurrency per process = (memory limit per pod − baseline memory per pod − headroom) ÷ (processes per pod × peak additional memory per delivery)"}</code></pre>
+    <pre><code>{"concurrency per process = (pod memory limit − pod baseline memory − headroom) ÷ (processes per pod × peak additional memory per delivery)"}</code></pre>
 
     <p>For example, with an 8 GiB pod limit, 768 MiB baseline, 768 MiB headroom, four processes and 200 MiB of additional memory per delivery:</p>
 
@@ -83,9 +81,9 @@ const WhatLambdaWasHiding = () => (
 
     <p>This is a starting estimate to validate under load.</p>
 
-    <p>Lowering prefetch was our first step. Prefetch isn't a dedicated concurrency primitive. It limits how many unacknowledged messages the broker will deliver to a consumer. In our case, it acts like a semaphore around the whole delivery. It may be unnecessarily strict in how it limits memory, and you could potentially run at a higher concurrency than you otherwise would. For a precise limit, put the memory-heavy sections of the handler under a semaphore sized with the same formula. It has to cover the whole time the data is alive, so in a handler that holds large data for most of the delivery, prefetch already gets you most of the way.</p>
+    <p>Lowering prefetch was our first step. Prefetch isn't a dedicated concurrency primitive. It limits how many unacknowledged messages the broker will deliver to a consumer. In our case, it acts like a semaphore around the whole delivery. It may be unnecessarily strict in how it limits memory, and you could potentially run at a higher concurrency than you otherwise would. To be more precise, put the memory-heavy sections under a semaphore sized with the same formula.</p>
 
-    <p>In the service, deliveries on the same pod share a filesystem. We planned for this: each delivery writes to its own directory, named after the delivery UUID from upstream. But the source could send the same event more than once within tens of seconds, and the producer published each copy with the same UUID. When two copies arrived at the same pod at once, the second <code>mkdir</code> failed, and that's how we noticed the duplicates. They existed on Lambda too, but the inserts were idempotent so we didn't notice them. We added a marker at the producer to reject later copies. Consumers still accept duplicates, since replaying from an older offset is how we recover from bugs.</p>
+    <p>In the service, deliveries on the same pod share a filesystem. We planned for this: each delivery writes to its own directory, named after the delivery UUID from upstream. But the source could send the same event more than once within tens of seconds, and the producer published each copy with the same UUID. Two copies arriving at the same pod at once made the second <code>mkdir</code> fail, and that's how we noticed the duplicates. They existed on Lambda too, but the inserts were idempotent, so we didn't notice them. We added a marker at the producer to reject later copies. Consumers still accept duplicates, since replaying from an older offset is how we recover from bugs.</p>
 
     <h2 id="promise-3-nothing-lived-long-enough-to-go-bad">Promise 3: Nothing lived long enough to go bad</h2>
 
@@ -103,9 +101,7 @@ const WhatLambdaWasHiding = () => (
 
     <p>glibc, the C library that allocates memory for the process, kept some of the freed blocks for reuse. There was free memory, but some later allocations needed a size that did not fit those holes. glibc had to get more from Linux.</p>
 
-    <p><code>malloc_trim()</code>&nbsp;could give the empty end of the heap back to Linux, but not the unused space on a page that still held a live allocation. We also tried a single glibc arena, but memory kept climbing.</p>
-
-    <p>After we switched to one engine per worker, that removed the biggest source of memory growth for our traffic. A common workaround in Python is to recycle processes instead of pods. Gunicorn has <code>max_requests</code>, Celery has <code>worker_max_tasks_per_child</code> and <code>worker_max_memory_per_child</code>, and Python has <code>ProcessPoolExecutor(max_tasks_per_child=...)</code>, all for exactly this purpose.</p>
+    <p>We switched to one engine per worker, and that removed the biggest source of memory growth for our traffic. A common workaround in Python is to recycle processes instead of pods. Gunicorn has <code>max_requests</code>, Celery has <code>worker_max_tasks_per_child</code> and <code>worker_max_memory_per_child</code>, and Python has <code>ProcessPoolExecutor(max_tasks_per_child=...)</code>, all for exactly this purpose.</p>
 
     <p>Even though it wasn't a visible problem on Lambda, the code shouldn't have created several engines per delivery. The engine should have been created outside the handler so it could be reused. Even on Lambda, every new engine meant new connections, each with a new TCP handshake and authentication.</p>
 
@@ -113,11 +109,11 @@ const WhatLambdaWasHiding = () => (
 
     <p>We also had a consumer that started failing intermittently when writing to a database. Some deliveries synced fine, while others failed with authentication errors.</p>
 
-    <p>The credentials came from Vault and rotated monthly. We fetched them at startup but never refreshed. After a rotation, the service was still trying to open connections with the old credentials. The pattern was intermittent because old connections in the DB pool didn't have to authenticate, but new connections did.</p>
+    <p>The credentials came from Vault and rotated monthly. We fetched them at startup but never refreshed them. After a rotation, the service was still trying to open connections with the old credentials. The pattern was intermittent because old connections in the DB pool didn't have to authenticate, but new connections did.</p>
 
-    <p>We called these credentials "static" to distinguish them from the short-lived ones. We'd already added periodic refresh for the short-lived credentials by that time, but overlooked the static ones. Of course they were also rotated, a month was just much longer than anything we tested.</p>
+    <p>We called these credentials "static" to distinguish them from the short-lived ones. We'd already added periodic refresh for the short-lived credentials by that time, but overlooked the static ones. Of course, they were also rotated; a month was just much longer than anything we tested.</p>
 
-    <p>Restarting the pod was the immediate fix because it fetched the current credentials. We then added a background task to refresh them while the service was running. We hadn't seen this on Lambda, where recycling the environment also refreshed the credentials.</p>
+    <p>Restarting the pod was the immediate fix. We then also added a background task to refresh them while the service was running. We hadn't seen this on Lambda, where a new environment requested a new set of credentials every time.</p>
 
     <p>Before the migration, analyze whether the code creates new engines, clients and sessions on every delivery when it could reuse them. Pay attention to credentials, tokens, signed URLs or certificates that expire while the service is still running.</p>
 
@@ -135,9 +131,9 @@ const WhatLambdaWasHiding = () => (
 
     <pre><code className="language-python" dangerouslySetInnerHTML={{ __html: Prism.highlight("async with aiohttp.ClientSession() as session:\n    async with session.post(url, json=payload) as resp:\n        ...", Prism.languages.python, 'python') }} /></pre>
 
-    <p>We first suspected we were opening too many. We switched to one http pool per process, limited to 25 connections, and added retries with backoff. We deployed both changes together, and the errors stopped.</p>
+    <p>We first suspected we were opening too many connections. We switched to one HTTP pool per process, limited to 25 connections, and added retries with backoff. We deployed both changes together, and the errors stopped.</p>
 
-    <p>This change went in well before we moved blocking calls off the event loop (Promise 1). And looking at the upstream configuration afterwards, our best explanation is that the event-loop blocking also affected how quickly we sent requests. The upstream was a Go <code>net/http</code> server with a 10-second <code>ReadHeaderTimeout</code>. We established a TCP connection while the client’s event loop was busy with other deliveries. If those deliveries kept it busy for more than 10 seconds before it could send the headers, the upstream would close the connection.</p>
+    <p>This change went in well before we moved blocking calls off the event loop (Promise 1). And looking at the upstream configuration afterwards, our best explanation is that the event-loop blocking also affected how quickly we sent requests. The upstream was a Go <code>net/http</code> server with a 10-second <code>ReadHeaderTimeout</code>. We established a TCP connection while the client’s event loop was busy with other deliveries. If those deliveries took more than 10 seconds before it could send the headers, the upstream closed the connection.</p>
 
     <p>How is this not an issue with the shared pool? Well, connections stay around for reuse. On an idle HTTP/1 connection, Go doesn’t start the header timeout until the first bytes of the next request arrive. So a delay before sending anything doesn’t go into that timeout the way it would on a new connection. You can see this in Go’s server implementation.<Note><a href="https://go.dev/src/net/http/server.go" target="_blank" rel="noopener noreferrer">net/http/server.go</a>, Go source.</Note></p>
 
@@ -246,9 +242,9 @@ const WhatLambdaWasHiding = () => (
     <h2 id="appendix-b-why-we-migrated">Appendix B: Why we migrated</h2>
 
     <ul>
-      <li>Deployment consistency. The rest of the platform was already on k8s, and the Lambdas were the only part we released differently, which meant keeping a second setup working in every environment and region.</li>
-      <li>Cognitive load. We had seven Lambdas and an orchestration between them, and tracing what happened to one event took more effort than the actual work the system was doing. New devs couldn't catch up quickly and required more time to internalize the system.</li>
-      <li>Non-functional bottlenecks. The data grew, and for some functionality, Lambda's cap of 15 minutes wasn't enough. We found ourselves trying to work around that, and although it was possible, we didn't want to think about non-functional limits like this.</li>
+      <li>Deployment consistency. Our cloud platform was already on k8s, and those Lambdas were the only part we released differently.</li>
+      <li>Cognitive load. We had seven Lambdas with an orchestration between them, and tracing what happened to one event took more effort than the actual work the system was doing. New devs couldn't catch up quickly and required more time to internalize the system.</li>
+      <li>Non-functional bottlenecks. The data grew, and for some functionality, Lambda's cap of 15 minutes wasn't enough. We found ourselves trying to work around that, and although it was possible, we wanted to focus more on the product and not on workarounds.</li>
     </ul>
   </PostLayout>
 );
