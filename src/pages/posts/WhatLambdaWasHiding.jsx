@@ -37,7 +37,7 @@ const WhatLambdaWasHiding = () => (
 
     <h2 id="promise-1-blocking-only-hurt-the-caller">Promise 1: Blocking only hurt the caller</h2>
 
-    <p>On Lambda each concurrent request had its own environment.<Note>Throughout this post, Lambda means its default compute type. <a href="https://docs.aws.amazon.com/lambda/latest/dg/lambda-managed-instances-runtimes.html" target="_blank" rel="noopener noreferrer">Lambda Managed Instances</a> can run several invocations in one environment at once, so some of these promises don't hold there.</Note> In the service, the requests in a process shared the event loop.</p>
+    <p>On Lambda each concurrent delivery had its own environment.<Note>Throughout this post, Lambda means its default compute type. <a href="https://docs.aws.amazon.com/lambda/latest/dg/lambda-managed-instances-runtimes.html" target="_blank" rel="noopener noreferrer">Lambda Managed Instances</a> can run several invocations in one environment at once, so some of these promises don't hold there.</Note> In the service, the deliveries in a process shared the event loop.</p>
 
     <p>We have four different types of consumers, and by the time we finished the rollout of the first, we were somewhat confident that the second wouldn't give us much trouble.</p>
 
@@ -133,7 +133,7 @@ const WhatLambdaWasHiding = () => (
 
     <p>We first suspected we were opening too many connections. We switched to one HTTP pool per process, limited to 25 connections, and added retries with backoff. We deployed both changes together, and the errors stopped.</p>
 
-    <p>This change went in well before we moved blocking calls off the event loop (Promise 1). And looking at the upstream configuration afterwards, our best explanation is that the event-loop blocking also affected how quickly we sent requests. The upstream was a Go <code>net/http</code> server with a 10-second <code>ReadHeaderTimeout</code>. We established a TCP connection while the client’s event loop was busy with other deliveries. If those deliveries took more than 10 seconds before it could send the headers, the upstream closed the connection.</p>
+    <p>This change went in well before we moved blocking calls off the event loop (Promise 1). And looking at the upstream configuration afterwards, our best explanation is that the event-loop blocking also affected how quickly we sent requests. The upstream was a Go <code>net/http</code> server with a 10-second <code>ReadHeaderTimeout</code>. We established a TCP connection while the client’s event loop was busy with other deliveries. If those deliveries took more than 10 seconds before the client could send the headers, the upstream closed the connection.</p>
 
     <p>How is this not an issue with the shared pool? Well, connections stay around for reuse. On an idle HTTP/1 connection, Go doesn’t start the header timeout until the first bytes of the next request arrive. So a delay before sending anything doesn’t go into that timeout the way it would on a new connection. You can see this in Go’s server implementation.<Note><a href="https://go.dev/src/net/http/server.go" target="_blank" rel="noopener noreferrer">net/http/server.go</a>, Go source.</Note></p>
 
